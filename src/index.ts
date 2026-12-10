@@ -1,4 +1,7 @@
-import express from "express";
+import { toNodeHandler } from "better-auth/node";
+import express, { type ErrorRequestHandler } from "express";
+import { auth } from "./auth.js";
+import { requireAuth, requireRole } from "./auth-guard.js";
 import { database, mongoClient } from "./database.js";
 
 const app = express();
@@ -10,6 +13,14 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
 }
 
 app.disable("x-powered-by");
+app.set("trust proxy", "loopback");
+
+const authHandler = toNodeHandler(auth);
+
+app.all("/api/auth/*splat", (request, response) => {
+  request.headers["x-dorpon-client-ip"] = request.ip ?? "";
+  return authHandler(request, response);
+});
 
 app.get("/api/health", (_request, response) => {
   response.json({ status: "ok", service });
@@ -33,9 +44,44 @@ app.get("/api/ready", async (_request, response) => {
   }
 });
 
+app.get("/api/account/me", requireAuth, (_request, response) => {
+  response.json({ user: response.locals.user });
+});
+
+app.get(
+  "/api/account/admin",
+  requireAuth,
+  requireRole("admin"),
+  (_request, response) => {
+    response.json({ user: response.locals.user });
+  },
+);
+
+app.get(
+  "/api/account/customer",
+  requireAuth,
+  requireRole("customer"),
+  (_request, response) => {
+    response.json({ user: response.locals.user });
+  },
+);
+
 app.use((_request, response) => {
   response.status(404).json({ error: "Route not found." });
 });
+
+const handleError: ErrorRequestHandler = (error, _request, response, next) => {
+  if (response.headersSent) {
+    next(error);
+    return;
+  }
+
+  const errorName = error instanceof Error ? error.name : "UnknownError";
+  console.error(`API request failed (${errorName}).`);
+  response.status(500).json({ error: "The server could not complete the request." });
+};
+
+app.use(handleError);
 
 const server = app.listen(port, (error) => {
   if (error) {
