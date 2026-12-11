@@ -1,5 +1,6 @@
 import { toNodeHandler } from "better-auth/node";
 import express, { type ErrorRequestHandler } from "express";
+import { adminRouter } from "./admin-router.js";
 import { auth } from "./auth.js";
 import { requireAuth, requireRole } from "./auth-guard.js";
 import { database, mongoClient } from "./database.js";
@@ -37,6 +38,7 @@ app.get("/api/ready", async (_request, response) => {
   } catch (error) {
     const errorName = error instanceof Error ? error.name : "UnknownError";
     console.warn(`MongoDB readiness check failed (${errorName}).`);
+
     response.status(503).json({
       status: "unavailable",
       service,
@@ -68,6 +70,7 @@ app.get(
 );
 
 app.use("/api/services", servicesRouter);
+app.use("/api/admin", adminRouter);
 
 app.use((_request, response) => {
   response.status(404).json({ error: "Route not found." });
@@ -81,6 +84,7 @@ const handleError: ErrorRequestHandler = (error, _request, response, next) => {
 
   const errorName = error instanceof Error ? error.name : "UnknownError";
   console.error(`API request failed (${errorName}).`);
+
   response.status(500).json({ error: "The server could not complete the request." });
 };
 
