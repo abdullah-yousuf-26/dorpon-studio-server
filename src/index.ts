@@ -3,6 +3,7 @@ import express, { type ErrorRequestHandler } from "express";
 import { auth } from "./auth.js";
 import { requireAuth, requireRole } from "./auth-guard.js";
 import { database, mongoClient } from "./database.js";
+import { servicesRouter } from "./services-router.js";
 
 const app = express();
 const service = "dorpon-studio-api";
@@ -65,6 +66,8 @@ app.get(
     response.json({ user: response.locals.user });
   },
 );
+
+app.use("/api/services", servicesRouter);
 
 app.use((_request, response) => {
   response.status(404).json({ error: "Route not found." });

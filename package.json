@@ -10,7 +10,8 @@
     "dev": "node --env-file-if-exists=.env --watch --import tsx src/index.ts",
     "typecheck": "tsc --noEmit",
     "build": "tsc",
-    "start": "node --env-file-if-exists=.env dist/index.js"
+    "start": "node --env-file-if-exists=.env dist/index.js",
+    "seed:services": "node --env-file-if-exists=.env --import tsx src/scripts/seed-services.ts"
   },
   "dependencies": {
     "@better-auth/mongo-adapter": "1.7.30",
