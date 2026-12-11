@@ -11,6 +11,7 @@ export type ServiceDocument = {
   image: string;
   status: "active" | "inactive";
   createdAt: Date;
+  deletedAt?: Date;
 };
 
 export const services = database.collection<ServiceDocument>("services");
