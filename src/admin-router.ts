@@ -12,7 +12,7 @@ adminRouter.use(express.json({ limit: "16kb" }));
 adminRouter.use("/services", adminServices);
 adminRouter.use("/users", adminUsers);
 
-const adminErrors: ErrorRequestHandler = (error, _request, response, next) => {
+export const adminErrors: ErrorRequestHandler = (error, _request, response, next) => {
   if (error instanceof AdminRequestError) {
     response.status(error.status).json({ error: error.message });
     return;

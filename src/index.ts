@@ -1,9 +1,11 @@
 import { toNodeHandler } from "better-auth/node";
 import express, { type ErrorRequestHandler } from "express";
-import { adminRouter } from "./admin-router.js";
+import { adminErrors, adminRouter } from "./admin-router.js";
+import { appointmentRouter } from "./appointment-router.js";
 import { auth } from "./auth.js";
 import { requireAuth, requireRole } from "./auth-guard.js";
 import { database, mongoClient } from "./database.js";
+import { profileRouter } from "./profile-router.js";
 import { servicesRouter } from "./services-router.js";
 
 const app = express();
@@ -71,6 +73,11 @@ app.get(
 
 app.use("/api/services", servicesRouter);
 app.use("/api/admin", adminRouter);
+
+const jsonBody = express.json({ limit: "16kb" });
+
+app.use("/api/appointments", requireAuth, jsonBody, appointmentRouter, adminErrors);
+app.use("/api/profile", requireAuth, jsonBody, profileRouter, adminErrors);
 
 app.use((_request, response) => {
   response.status(404).json({ error: "Route not found." });
