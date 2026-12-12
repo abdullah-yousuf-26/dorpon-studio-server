@@ -17,6 +17,7 @@ import {
   type AppointmentStatus,
 } from "./appointments.js";
 import { requireRole } from "./auth-guard.js";
+import { expireCheckout } from "./checkout.js";
 import { database } from "./database.js";
 import { services } from "./services.js";
 
@@ -182,11 +183,28 @@ appointmentRouter.patch("/:id/status", async (request, response) => {
   const allowed: AppointmentStatus[] =
     status === "cancelled" && user.role === "admin" ? activeStatuses : ["pending"];
 
-  const updated = await appointments.findOneAndUpdate(
-    { ...filter, status: { $in: allowed } },
+  let updated = await appointments.findOneAndUpdate(
+    { ...filter, status: { $in: allowed }, checkout: { $exists: false } },
     { $set: { status } },
     { returnDocument: "after" },
   );
+
+  if (!updated && status === "cancelled" && user.role === "admin") {
+    const current = await appointments.findOne({ ...filter, status: "confirmed" });
+    const checkout = current?.checkout;
+
+    if (checkout?.sessionId && await expireCheckout(checkout.sessionId)) {
+      updated = await appointments.findOneAndUpdate(
+        {
+          ...filter,
+          status: "confirmed",
+          $or: [{ checkout: { $exists: false } }, { "checkout.key": checkout.key }],
+        },
+        { $set: { status } },
+        { returnDocument: "after" },
+      );
+    }
+  }
 
   if (!updated) {
     if (!(await appointments.findOne(filter, { projection: { _id: 1 } }))) {

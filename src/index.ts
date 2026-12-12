@@ -5,6 +5,7 @@ import { appointmentRouter } from "./appointment-router.js";
 import { auth } from "./auth.js";
 import { requireAuth, requireRole } from "./auth-guard.js";
 import { database, mongoClient } from "./database.js";
+import { paymentRouter, stripeWebhook } from "./payment-router.js";
 import { profileRouter } from "./profile-router.js";
 import { servicesRouter } from "./services-router.js";
 
@@ -71,6 +72,14 @@ app.get(
   },
 );
 
+app.post(
+  "/api/webhooks/stripe",
+  express.raw({ type: "application/json", limit: "256kb", inflate: false }),
+  stripeWebhook,
+  adminErrors,
+);
+
+app.use("/api/payments", requireAuth, paymentRouter, adminErrors);
 app.use("/api/services", servicesRouter);
 app.use("/api/admin", adminRouter);
 
