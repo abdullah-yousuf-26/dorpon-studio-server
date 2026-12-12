@@ -18,6 +18,7 @@ export type AppointmentDocument = {
   message: string;
   status: AppointmentStatus;
   paymentStatus: "unpaid" | "paid";
+  checkout?: { key: string; startedAt: Date; sessionId?: string };
   createdAt: Date;
 };
 
